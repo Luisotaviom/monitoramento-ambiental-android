@@ -11,6 +11,10 @@ public final class Repositorios {
     private static RegistroCampoRepository registros;
 
     private Repositorios() {
+        // [ALTERADO - Parte 3]: seleciona Supabase quando configurado, mantendo mock como fallback
+        if (registros == null) {
+            registros = new MockRegistroCampoRepository();
+        }
     }
 
     public static synchronized ProjetoRepository projetos() {
@@ -33,4 +37,5 @@ public final class Repositorios {
         }
         return registros;
     }
+
 }

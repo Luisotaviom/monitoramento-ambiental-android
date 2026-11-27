@@ -21,6 +21,13 @@ import br.unisc.monitoramento.ui.comum.ItemLista;
 import br.unisc.monitoramento.ui.estrutura.ListaEstruturaActivity;
 import br.unisc.monitoramento.ui.indicadores.IndicadoresActivity;
 
+// [ALTERADO - Parte 3]: imports para abrir Mapa, Análises de Água e Relatórios
+import android.widget.Button;
+import android.widget.LinearLayout;
+import br.unisc.monitoramento.ui.analises.AnalisesAguaActivity;
+import br.unisc.monitoramento.ui.mapa.MapaActivity;
+import br.unisc.monitoramento.ui.relatorios.RelatoriosActivity;
+
 /** Tela inicial: lista de projetos Muda e PSA do usuário autenticado (AM-02). */
 public class HomeActivity extends AppCompatActivity {
 
@@ -44,6 +51,26 @@ public class HomeActivity extends AppCompatActivity {
 
         binding.botaoIndicadores.setOnClickListener(v ->
                 startActivity(new Intent(this, IndicadoresActivity.class)));
+
+        // [ALTERADO - Parte 3]: adiciona botões de acesso às telas da Parte 3 sem exigir edição do XML
+        if (binding.getRoot() instanceof LinearLayout) {
+            LinearLayout raiz = (LinearLayout) binding.getRoot();
+
+            Button btnMapa = new Button(this);
+            btnMapa.setText("Mapa");
+            btnMapa.setOnClickListener(v -> startActivity(new Intent(this, MapaActivity.class)));
+            raiz.addView(btnMapa);
+
+            Button btnAnalises = new Button(this);
+            btnAnalises.setText("Análise de água");
+            btnAnalises.setOnClickListener(v -> startActivity(new Intent(this, AnalisesAguaActivity.class)));
+            raiz.addView(btnAnalises);
+
+            Button btnRelatorios = new Button(this);
+            btnRelatorios.setText("Relatórios");
+            btnRelatorios.setOnClickListener(v -> startActivity(new Intent(this, RelatoriosActivity.class)));
+            raiz.addView(btnRelatorios);
+        }
 
         carregarProjetos();
     }

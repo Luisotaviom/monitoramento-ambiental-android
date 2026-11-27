@@ -30,6 +30,14 @@ import br.unisc.monitoramento.data.repository.Repositorios;
 import br.unisc.monitoramento.databinding.ActivityFormularioBinding;
 import br.unisc.monitoramento.util.ValidadorFormulario;
 
+// [ALTERADO - Parte 3]: imports para GPS e foto georreferenciada
+import android.widget.Button;
+import android.widget.ImageView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import br.unisc.monitoramento.camera.CameraHelper;
+import br.unisc.monitoramento.location.LocationHelper;
+
 /**
  * Formulário de campo montado a partir da definição JSON (AM-03).
  * GPS e foto ficam com a Parte 3: por enquanto o registro usa as coordenadas do ponto.
@@ -77,6 +85,33 @@ public class FormularioActivity extends AppCompatActivity {
         }
     }
 
+    // [ALTERADO - Parte 3]: estado de GPS e caminho da foto capturada no registro
+    private LocationHelper locationHelper;
+    private CameraHelper cameraHelper;
+    private String fotoPathAtual;
+    private TextView textoCoordenadasAtual;
+    private ImageView imagemPreviewFoto;
+
+    private final ActivityResultLauncher<String[]> permissaoGpsLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (locationHelper != null) {
+                    locationHelper.capturarLocalizacaoAtual(this::aplicarCoordenadas);
+                }
+            });
+
+    private final ActivityResultLauncher<android.net.Uri> tirarFotoLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), sucesso -> {
+                if (Boolean.TRUE.equals(sucesso) && cameraHelper != null) {
+                    fotoPathAtual = cameraHelper.getUltimoFotoPath();
+                    // [ALTERADO - Parte 3]: grava coordenadas e foto no registro (compatível com RegistroCampo)
+                    cameraHelper.anexarMetadados(fotoPathAtual, latitude, longitude);
+                    if (imagemPreviewFoto != null) {
+                        imagemPreviewFoto.setImageURI(android.net.Uri.parse(fotoPathAtual));
+                        imagemPreviewFoto.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -96,6 +131,12 @@ public class FormularioActivity extends AppCompatActivity {
             return;
         }
         montarCampos(definicoes);
+
+        // [ALTERADO - Parte 3]: inicializa helpers de GPS e câmera e controles rápidos na tela
+        locationHelper = new LocationHelper(this);
+        cameraHelper = new CameraHelper(this);
+        adicionarControlesCampo();
+        solicitarGpsInicial();
 
         binding.botaoSalvar.setOnClickListener(v -> salvar());
     }
@@ -166,9 +207,10 @@ public class FormularioActivity extends AppCompatActivity {
         }
 
         binding.botaoSalvar.setEnabled(false);
+        // [ALTERADO - Parte 3]: passa fotoPathAtual (ou null se não tirada) e latitude/longitude capturadas
         RegistroCampo registro = new RegistroCampo(
                 UUID.randomUUID().toString(), pontoId, valores,
-                latitude, longitude, null, System.currentTimeMillis());
+                latitude, longitude, fotoPathAtual, System.currentTimeMillis());
 
         Repositorios.registros().salvar(registro, new Callback<RegistroCampo>() {
             @Override
@@ -211,4 +253,59 @@ public class FormularioActivity extends AppCompatActivity {
             return texto.toString();
         }
     }
+    // [ALTERADO - Parte 3]: adiciona botões de GPS e foto sem alterar o layout XML existente
+    private void adicionarControlesCampo() {
+        LinearLayout container = binding.containerCampos;
+
+        textoCoordenadasAtual = new TextView(this);
+        atualizarRotuloCoordenadas();
+        container.addView(textoCoordenadasAtual);
+
+        Button btnCapturarGps = new Button(this);
+        btnCapturarGps.setText("Capturar GPS atual");
+        btnCapturarGps.setOnClickListener(v -> solicitarGpsInicial());
+        container.addView(btnCapturarGps);
+
+        Button btnTirarFoto = new Button(this);
+        btnTirarFoto.setText("Tirar foto georreferenciada");
+        btnTirarFoto.setOnClickListener(v -> iniciarCapturaFoto());
+        container.addView(btnTirarFoto);
+
+        imagemPreviewFoto = new ImageView(this);
+        imagemPreviewFoto.setAdjustViewBounds(true);
+        imagemPreviewFoto.setMaxHeight(480);
+        imagemPreviewFoto.setVisibility(View.GONE);
+        container.addView(imagemPreviewFoto);
+    }
+
+    private void solicitarGpsInicial() {
+        if (!locationHelper.temPermissaoLocalizacao()) {
+            permissaoGpsLauncher.launch(LocationHelper.PERMISSOES_LOCALIZACAO);
+            return;
+        }
+        locationHelper.capturarLocalizacaoAtual(this::aplicarCoordenadas);
+    }
+
+    private void aplicarCoordenadas(double lat, double lon) {
+        this.latitude = lat;
+        this.longitude = lon;
+        atualizarRotuloCoordenadas();
+    }
+
+    private void atualizarRotuloCoordenadas() {
+        if (textoCoordenadasAtual != null) {
+            textoCoordenadasAtual.setText(
+                    String.format(java.util.Locale.US, "GPS: %.6f, %.6f", latitude, longitude));
+        }
+    }
+
+    private void iniciarCapturaFoto() {
+        try {
+            android.net.Uri uriFoto = cameraHelper.prepararDestinoFoto(pontoId);
+            tirarFotoLauncher.launch(uriFoto);
+        } catch (IOException e) {
+            mostrarErroGeral("Não foi possível preparar arquivo de foto.");
+        }
+    }
+
 }

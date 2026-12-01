@@ -11,6 +11,8 @@ public class Etapa {
     private final String nome;
     private final String inicioPrevisto;
     private final String fimPrevisto;
+    /** PLANEJADA, EM_ANDAMENTO ou CONCLUIDA. */
+    private String situacao;
 
     public Etapa(String id, String projetoId, String nome, String inicioPrevisto, String fimPrevisto) {
         this.id = id;
@@ -34,6 +36,10 @@ public class Etapa {
 
     public String getInicioPrevisto() {
         return inicioPrevisto;
+    }
+
+    public String getSituacao() {
+        return situacao == null ? "PLANEJADA" : situacao;
     }
 
     public String getFimPrevisto() {

@@ -1,0 +1,7 @@
+[
+ {"id":"ponto-001","area_id":"area-001","nome":"Nascente norte","latitude":-29.6512,"longitude":-52.4450},
+ {"id":"ponto-002","area_id":"area-001","nome":"Nascente sul","latitude":-29.6540,"longitude":-52.4471},
+ {"id":"ponto-003","area_id":"area-002","nome":"Margem do arroio","latitude":-29.6601,"longitude":-52.4390},
+ {"id":"ponto-004","area_id":"area-003","nome":"Entrada do talhão","latitude":-29.4102,"longitude":-51.9720},
+ {"id":"ponto-005","area_id":"area-004","nome":"Açude","latitude":-29.6030,"longitude":-52.1970}
+]

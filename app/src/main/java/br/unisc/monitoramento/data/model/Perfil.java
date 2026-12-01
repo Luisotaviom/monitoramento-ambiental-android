@@ -15,6 +15,11 @@ public enum Perfil {
         this.rotulo = rotulo;
     }
 
+    /** Empresa contratante apenas consulta. */
+    public boolean podeColetar() {
+        return this != EMPRESA;
+    }
+
     public String getRotulo() {
         return rotulo;
     }

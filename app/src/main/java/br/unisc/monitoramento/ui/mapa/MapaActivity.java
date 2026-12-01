@@ -1,143 +1,154 @@
 package br.unisc.monitoramento.ui.mapa;
 
-import android.content.Intent;
-import android.graphics.drawable.BitmapDrawable;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-
-import org.osmdroid.api.IMapController;
 import org.osmdroid.config.Configuration;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.FolderOverlay;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Polygon;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-import br.unisc.monitoramento.data.Callback;
+import br.unisc.monitoramento.data.model.Area;
 import br.unisc.monitoramento.data.model.PontoColeta;
+import br.unisc.monitoramento.data.model.Propriedade;
+import br.unisc.monitoramento.data.repository.CatalogoRepository.Catalogo;
 import br.unisc.monitoramento.data.repository.Repositorios;
+import br.unisc.monitoramento.ui.analises.AnalisesAguaActivity;
+import br.unisc.monitoramento.ui.comum.Tela;
 import br.unisc.monitoramento.ui.formulario.FormularioActivity;
 
 /**
- * Mapa interativo com osmdroid (sem necessidade de chave de API), exibindo
- * propriedades/áreas/croquis (imagem, KML ou shapefile já processados pela API)
- * e pontos de coleta (PontoColeta).
+ * Mapa osmdroid, sem chave de API, com camadas de propriedades, croquis das áreas e pontos
+ * de coleta fornecidos pela plataforma (AM-06).
  */
-public class MapaActivity extends AppCompatActivity {
+public class MapaActivity extends Tela {
 
-    private MapView mapView;
+    private MapView mapa;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         Configuration.getInstance().setUserAgentValue(getPackageName());
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-
-        TextView infoCamadas = new TextView(this);
-        infoCamadas.setPadding(24, 16, 24, 16);
-        infoCamadas.setText("Camadas (API): Propriedade, Área, Croqui / KML / Shapefile");
-        layout.addView(infoCamadas);
-
-        mapView = new MapView(this);
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
-        mapView.setMultiTouchControls(true);
-        layout.addView(mapView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-
-        setContentView(layout);
-
-        IMapController controller = mapView.getController();
-        controller.setZoom(15.0);
-        controller.setCenter(new GeoPoint(-29.717, -52.429));
-
-        adicionarCamadaCroquiArea();
-        carregarPontosDoRepositorio();
+        super.onCreate(savedInstanceState);
+        carregar(() -> Repositorios.catalogo().catalogo(), this::desenhar);
     }
 
-    private void adicionarCamadaCroquiArea() {
-        // Camada/croqui já processado pela API (ex.: polígono proveniente de KML/Shapefile/croqui)
-        Polygon camadaArea = new Polygon(mapView);
-        camadaArea.setPoints(Arrays.asList(
-                new GeoPoint(-29.715, -52.432),
-                new GeoPoint(-29.715, -52.426),
-                new GeoPoint(-29.720, -52.426),
-                new GeoPoint(-29.720, -52.432)
-        ));
-        camadaArea.setTitle("Área / Croqui (API)");
-        mapView.getOverlays().add(camadaArea);
-    }
+    private void desenhar(Catalogo c) {
+        // O mapa ocupa a tela toda, sem a rolagem das outras telas.
+        LinearLayout raiz = coluna();
+        LinearLayout camadas = new LinearLayout(this);
+        raiz.addView(camadas);
+        mapa = new MapView(this);
+        mapa.setTileSource(TileSourceFactory.MAPNIK);
+        mapa.setMultiTouchControls(true);
+        raiz.addView(mapa, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(raiz);
 
-    private void carregarPontosDoRepositorio() {
-        Repositorios.pontos().listarPontos("area-default", new Callback<List<PontoColeta>>() {
-            @Override
-            public void onSucesso(List<PontoColeta> pontos) {
-                if (pontos == null || pontos.isEmpty()) {
-                    adicionarPontosFallback();
-                    return;
-                }
-                renderizarPontos(pontos);
-                mapView.invalidate();
-            }
-
-            @Override
-            public void onErro(String mensagem) {
-                adicionarPontosFallback();
-                mapView.invalidate();
-            }
-        });
-    }
-
-    private void adicionarPontosFallback() {
-        renderizarPontos(Arrays.asList(
-                new PontoColeta("p1", "a1", "Ponto Rio Pardinho 01", -29.717, -52.429, null),
-                new PontoColeta("p2", "a1", "Ponto Nascente 02", -29.7185, -52.4275, null)
-        ));
-    }
-
-    private void renderizarPontos(List<PontoColeta> pontos) {
-        for (PontoColeta ponto : pontos) {
-            Marker marker = new Marker(mapView);
-            marker.setPosition(new GeoPoint(ponto.getLatitude(), ponto.getLongitude()));
-            marker.setTitle(ponto.getNome());
-            marker.setSnippet("Toque para abrir coleta");
-            BitmapDrawable icone = (BitmapDrawable) ContextCompat.getDrawable(
-                    this, android.R.drawable.ic_menu_mylocation);
-            if (icone != null) {
-                marker.setIcon(icone);
-            }
-            marker.setOnMarkerClickListener((m, mv) -> {
-                Toast.makeText(this, "Abrindo " + ponto.getNome(), Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(this, FormularioActivity.class);
-                intent.putExtra(FormularioActivity.EXTRA_PONTO_ID, ponto.getId());
-                intent.putExtra(FormularioActivity.EXTRA_PONTO_NOME, ponto.getNome());
-                intent.putExtra(FormularioActivity.EXTRA_LATITUDE, ponto.getLatitude());
-                intent.putExtra(FormularioActivity.EXTRA_LONGITUDE, ponto.getLongitude());
-                startActivity(intent);
+        List<GeoPoint> todos = new ArrayList<>();
+        FolderOverlay propriedades = new FolderOverlay();
+        for (Propriedade p : c.propriedades) {
+            poligono(propriedades, todos, p.getPoligono(), p.getNome(), p.getMunicipio(),
+                    Color.rgb(230, 120, 0));
+        }
+        FolderOverlay areas = new FolderOverlay();
+        for (Area a : c.areas) {
+            poligono(areas, todos, a.getCroqui(), a.getNome(),
+                    String.format(Locale.US, "%.1f ha", a.getHectares()), Color.rgb(30, 100, 200));
+        }
+        FolderOverlay pontos = new FolderOverlay();
+        for (PontoColeta p : c.pontos) {
+            Marker m = new Marker(mapa);
+            GeoPoint local = new GeoPoint(p.getLatitude(), p.getLongitude());
+            todos.add(local);
+            m.setPosition(local);
+            m.setTitle(p.getNome());
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            m.setOnMarkerClickListener((marcador, v) -> {
+                abrirPonto(p);
                 return true;
             });
-            mapView.getOverlays().add(marker);
+            pontos.add(m);
+        }
+        camada(camadas, "Propriedades", propriedades);
+        camada(camadas, "Áreas/croquis", areas);
+        camada(camadas, "Pontos", pontos);
+
+        if (!todos.isEmpty()) {
+            BoundingBox limites = BoundingBox.fromGeoPoints(todos);
+            mapa.addOnFirstLayoutListener((v, e, s, d, b) -> {
+                mapa.zoomToBoundingBox(limites.increaseByScale(1.2f), false);
+                mapa.invalidate();
+            });
+        }
+    }
+
+    private void poligono(FolderOverlay camada, List<GeoPoint> todos, List<double[]> vertices,
+                          String nome, String descricao, int cor) {
+        if (vertices == null || vertices.size() < 3) {
+            return;
+        }
+        List<GeoPoint> pontos = new ArrayList<>();
+        for (double[] v : vertices) {
+            pontos.add(new GeoPoint(v[0], v[1]));
+        }
+        todos.addAll(pontos);
+        Polygon forma = new Polygon(mapa);
+        forma.setPoints(pontos);
+        forma.setTitle(nome);
+        forma.setSnippet(descricao);
+        forma.getOutlinePaint().setColor(cor);
+        forma.getOutlinePaint().setStrokeWidth(dp(2));
+        forma.getFillPaint().setColor(Color.argb(40, Color.red(cor), Color.green(cor),
+                Color.blue(cor)));
+        camada.add(forma);
+    }
+
+    private void camada(LinearLayout barra, String nome, FolderOverlay camada) {
+        mapa.getOverlays().add(camada);
+        CheckBox opcao = new CheckBox(this);
+        opcao.setText(nome);
+        opcao.setChecked(true);
+        opcao.setOnCheckedChangeListener((v, ligada) -> {
+            camada.setEnabled(ligada);
+            mapa.invalidate();
+        });
+        barra.addView(opcao);
+    }
+
+    private void abrirPonto(PontoColeta p) {
+        if (Repositorios.sessao().usuario().getPerfil().podeColetar()) {
+            dialogo(p.getNome(), new String[]{"Nova coleta", "Análises de água"},
+                    () -> startActivity(FormularioActivity.novo(this, p.getId())),
+                    () -> startActivity(AnalisesAguaActivity.doPonto(this, p.getId())));
+        } else {
+            dialogo(p.getNome(), new String[]{"Análises de água"},
+                    () -> startActivity(AnalisesAguaActivity.doPonto(this, p.getId())));
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (mapView != null) mapView.onResume();
+        if (mapa != null) {
+            mapa.onResume();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (mapView != null) mapView.onPause();
+        if (mapa != null) {
+            mapa.onPause();
+        }
     }
 }

@@ -2,109 +2,150 @@ package br.unisc.monitoramento.ui.home;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
+import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.appcompat.app.AlertDialog;
 
-import java.util.ArrayList;
+import java.io.File;
 import java.util.List;
 
-import br.unisc.monitoramento.R;
-import br.unisc.monitoramento.data.Callback;
-import br.unisc.monitoramento.data.model.Perfil;
 import br.unisc.monitoramento.data.model.Projeto;
+import br.unisc.monitoramento.data.model.RegistroCampo;
+import br.unisc.monitoramento.data.model.Usuario;
+import br.unisc.monitoramento.data.repository.CatalogoRepository.Catalogo;
 import br.unisc.monitoramento.data.repository.Repositorios;
-import br.unisc.monitoramento.databinding.ActivityHomeBinding;
-import br.unisc.monitoramento.ui.comum.ItemAdapter;
-import br.unisc.monitoramento.ui.comum.ItemLista;
-import br.unisc.monitoramento.ui.estrutura.ListaEstruturaActivity;
-import br.unisc.monitoramento.ui.indicadores.IndicadoresActivity;
-
-// [ALTERADO - Parte 3]: imports para abrir Mapa, Análises de Água e Relatórios
-import android.widget.Button;
-import android.widget.LinearLayout;
+import br.unisc.monitoramento.sync.SincronizacaoWorker;
 import br.unisc.monitoramento.ui.analises.AnalisesAguaActivity;
+import br.unisc.monitoramento.ui.comum.Tela;
+import br.unisc.monitoramento.ui.estrutura.ListaEstruturaActivity;
+import br.unisc.monitoramento.ui.estrutura.ListaEstruturaActivity.Nivel;
+import br.unisc.monitoramento.ui.historico.HistoricoActivity;
+import br.unisc.monitoramento.ui.indicadores.IndicadoresActivity;
+import br.unisc.monitoramento.ui.login.LoginActivity;
 import br.unisc.monitoramento.ui.mapa.MapaActivity;
 import br.unisc.monitoramento.ui.relatorios.RelatoriosActivity;
 
-/** Tela inicial: lista de projetos Muda e PSA do usuário autenticado (AM-02). */
-public class HomeActivity extends AppCompatActivity {
+/** Tela inicial: atalhos, situação da fila e projetos Muda e PSA do usuário (AM-02). */
+public class HomeActivity extends Tela {
 
-    public static final String EXTRA_LOGIN = "extra_login";
-    public static final String EXTRA_PERFIL = "extra_perfil";
-
-    private ActivityHomeBinding binding;
+    private static class Dados {
+        Catalogo catalogo;
+        List<RegistroCampo> locais;
+        boolean semRede;
+    }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        binding = ActivityHomeBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+    protected void onResume() {
+        super.onResume();
+        atualizar();
+    }
 
-        String login = getIntent().getStringExtra(EXTRA_LOGIN);
-        Perfil perfil = Perfil.valueOf(getIntent().getStringExtra(EXTRA_PERFIL));
-        binding.textoBoasVindas.setText(getString(R.string.boas_vindas, login, perfil.getRotulo()));
+    private void atualizar() {
+        carregar(() -> {
+            Dados d = new Dados();
+            d.catalogo = Repositorios.catalogo().catalogo();
+            d.semRede = Repositorios.catalogo().usandoCache();
+            d.locais = Repositorios.registros().locais();
+            if (!d.semRede) {
+                Repositorios.catalogo().preCarregar();
+            }
+            return d;
+        }, this::desenhar);
+    }
 
-        binding.listaProjetos.setLayoutManager(new LinearLayoutManager(this));
-        binding.listaProjetos.setAdapter(new ItemAdapter(this::abrirPropriedades));
+    @Override
+    protected void aoFalhar() {
+        // Permite entrar de novo se a sessão expirou.
+        botao(conteudo, "Sair", () -> confirmarSaida(0));
+    }
 
-        binding.botaoIndicadores.setOnClickListener(v ->
-                startActivity(new Intent(this, IndicadoresActivity.class)));
-
-        // [ALTERADO - Parte 3]: adiciona botões de acesso às telas da Parte 3 sem exigir edição do XML
-        if (binding.getRoot() instanceof LinearLayout) {
-            LinearLayout raiz = (LinearLayout) binding.getRoot();
-
-            Button btnMapa = new Button(this);
-            btnMapa.setText("Mapa");
-            btnMapa.setOnClickListener(v -> startActivity(new Intent(this, MapaActivity.class)));
-            raiz.addView(btnMapa);
-
-            Button btnAnalises = new Button(this);
-            btnAnalises.setText("Análise de água");
-            btnAnalises.setOnClickListener(v -> startActivity(new Intent(this, AnalisesAguaActivity.class)));
-            raiz.addView(btnAnalises);
-
-            Button btnRelatorios = new Button(this);
-            btnRelatorios.setText("Relatórios");
-            btnRelatorios.setOnClickListener(v -> startActivity(new Intent(this, RelatoriosActivity.class)));
-            raiz.addView(btnRelatorios);
+    private void desenhar(Dados d) {
+        Usuario u = Repositorios.sessao().usuario();
+        titulo(conteudo, "Olá, " + u.getLogin());
+        texto(conteudo, u.getPerfil().getRotulo()
+                + (Repositorios.modoDemo() ? " · modo demonstração" : ""));
+        if (d.semRede) {
+            erro(conteudo, "Sem conexão: mostrando os dados salvos no aparelho.");
         }
+        int pendentes = contar(d.locais, RegistroCampo.Status.PENDENTE)
+                + contar(d.locais, RegistroCampo.Status.ENVIANDO);
+        int conflitos = contar(d.locais, RegistroCampo.Status.CONFLITO);
+        texto(conteudo, "Envios pendentes: " + pendentes + " · Conflitos: " + conflitos);
 
-        carregarProjetos();
-    }
-
-    private void carregarProjetos() {
-        binding.progresso.setVisibility(View.VISIBLE);
-        binding.textoErro.setVisibility(View.GONE);
-
-        Repositorios.projetos().listarProjetos(new Callback<List<Projeto>>() {
-            @Override
-            public void onSucesso(List<Projeto> projetos) {
-                binding.progresso.setVisibility(View.GONE);
-                List<ItemLista> itens = new ArrayList<>();
-                for (Projeto p : projetos) {
-                    itens.add(new ItemLista(p.getId(), p.getNome(), p.getTipo().getRotulo(), p));
-                }
-                ((ItemAdapter) binding.listaProjetos.getAdapter()).definirItens(itens);
-            }
-
-            @Override
-            public void onErro(String mensagem) {
-                binding.progresso.setVisibility(View.GONE);
-                binding.textoErro.setText(mensagem);
-                binding.textoErro.setVisibility(View.VISIBLE);
-            }
+        botao(conteudo, "Mapa", () -> abrir(MapaActivity.class));
+        botao(conteudo, "Análises de água", () -> abrir(AnalisesAguaActivity.class));
+        botao(conteudo, "Indicadores", () -> abrir(IndicadoresActivity.class));
+        botao(conteudo, "Relatórios", () -> abrir(RelatoriosActivity.class));
+        botao(conteudo, "Registros e histórico", () -> abrir(HistoricoActivity.class));
+        botao(conteudo, "Sincronizar agora", () -> {
+            SincronizacaoWorker.agendarAgora(this);
+            Toast.makeText(this, "Sincronização solicitada. Requer conexão.",
+                    Toast.LENGTH_SHORT).show();
+            conteudo.postDelayed(this::atualizar, 2000);
         });
+        botao(conteudo, "Sair", () -> confirmarSaida(pendentes + conflitos));
+
+        titulo(conteudo, "Projetos");
+        if (d.catalogo.projetos.isEmpty()) {
+            texto(conteudo, "Nenhum projeto disponível para o seu perfil.");
+        }
+        for (Projeto p : d.catalogo.projetos) {
+            botao(conteudo, p.getNome() + "\n" + p.getTipo().getRotulo(), () -> abrirProjeto(p));
+        }
     }
 
-    private void abrirPropriedades(ItemLista item) {
-        Projeto projeto = (Projeto) item.getOrigem();
-        Intent intent = new Intent(this, ListaEstruturaActivity.class);
-        intent.putExtra(ListaEstruturaActivity.EXTRA_NIVEL, ListaEstruturaActivity.Nivel.PROPRIEDADES.name());
-        intent.putExtra(ListaEstruturaActivity.EXTRA_PAI_ID, projeto.getId());
-        intent.putExtra(ListaEstruturaActivity.EXTRA_TITULO, projeto.getNome());
-        startActivity(intent);
+    private static int contar(List<RegistroCampo> registros, RegistroCampo.Status status) {
+        int n = 0;
+        for (RegistroCampo r : registros) {
+            if (r.getStatus() == status) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private void abrir(Class<?> tela) {
+        startActivity(new Intent(this, tela));
+    }
+
+    private void abrirProjeto(Projeto p) {
+        dialogo(p.getNome(),
+                new String[]{"Propriedades e áreas", "Etapas e cronograma", "Documentos"},
+                () -> abrirNivel(Nivel.PROPRIEDADES, p),
+                () -> abrirNivel(Nivel.ETAPAS, p),
+                () -> abrirNivel(Nivel.DOCUMENTOS, p));
+    }
+
+    private void abrirNivel(Nivel nivel, Projeto p) {
+        startActivity(ListaEstruturaActivity.intent(this, nivel, p.getId(), p.getNome()));
+    }
+
+    private void confirmarSaida(int naoEnviados) {
+        new AlertDialog.Builder(this)
+                .setTitle("Sair da conta?")
+                .setMessage(naoEnviados == 0 ? "Os dados consultados serão apagados do aparelho. "
+                        + "Registros não enviados continuam guardados."
+                        : naoEnviados + " registro(s) ainda não enviado(s). Eles ficam guardados "
+                        + "e serão enviados quando você entrar novamente.")
+                .setPositiveButton("Sair", (d, i) -> {
+                    Repositorios.sessao().sair();
+                    apagar(new File(getFilesDir(), "cache"));
+                    apagar(new File(getCacheDir(), "relatorios"));
+                    abrir(LoginActivity.class);
+                    finish();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private static void apagar(File alvo) {
+        File[] filhos = alvo.listFiles();
+        if (filhos != null) {
+            for (File f : filhos) {
+                apagar(f);
+            }
+        }
+        // Se não existir, não há o que apagar.
+        alvo.delete();
     }
 }

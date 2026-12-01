@@ -1,0 +1,6 @@
+[
+ {"parametro":"pH","minimo":6.0,"maximo":9.0,"unidade":"","referencia":"CONAMA 357/2005, classe 2"},
+ {"parametro":"Oxigênio dissolvido","minimo":5.0,"maximo":null,"unidade":"mg/L","referencia":"CONAMA 357/2005, classe 2"},
+ {"parametro":"Turbidez","minimo":null,"maximo":100.0,"unidade":"UNT","referencia":"CONAMA 357/2005, classe 2"},
+ {"parametro":"DBO","minimo":null,"maximo":5.0,"unidade":"mg/L","referencia":"CONAMA 357/2005, classe 2"}
+]

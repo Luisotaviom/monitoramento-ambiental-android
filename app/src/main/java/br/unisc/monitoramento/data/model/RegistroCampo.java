@@ -30,6 +30,12 @@ public class RegistroCampo {
     private Status status;
     private long atualizadoEm;
     private Long sincronizadoEm;
+    private String projetoId;
+    private String autorId;
+    private String autorNome;
+    /** Versão do servidor na qual esta cópia se baseia; 0 enquanto nunca enviada. */
+    private int versaoBase;
+    private String erro;
 
     public RegistroCampo(String uuidLocal, String pontoId, Map<String, String> campos,
                          double latitude, double longitude, String fotoPath,
@@ -91,6 +97,51 @@ public class RegistroCampo {
     }
 
     /** Muda o status e registra a hora da mudança. */
+    public String getProjetoId() {
+        return projetoId;
+    }
+
+    public void setProjetoId(String projetoId) {
+        this.projetoId = projetoId;
+    }
+
+    public String getAutorId() {
+        return autorId;
+    }
+
+    public String getAutorNome() {
+        return autorNome;
+    }
+
+    public void setAutor(String autorId, String autorNome) {
+        this.autorId = autorId;
+        this.autorNome = autorNome;
+    }
+
+    public int getVersaoBase() {
+        return versaoBase;
+    }
+
+    public void setVersaoBase(int versaoBase) {
+        this.versaoBase = versaoBase;
+    }
+
+    /** Motivo da última falha de envio, ou {@code null}. */
+    public String getErro() {
+        return erro;
+    }
+
+    public void setErro(String erro) {
+        this.erro = erro;
+    }
+
+    /** Restaura as datas ao ler da fila local ou do servidor. */
+    public void restaurar(Status status, long atualizadoEm, Long sincronizadoEm) {
+        this.status = status;
+        this.atualizadoEm = atualizadoEm;
+        this.sincronizadoEm = sincronizadoEm;
+    }
+
     public void mudarStatus(Status novoStatus, long agora) {
         this.status = novoStatus;
         this.atualizadoEm = agora;

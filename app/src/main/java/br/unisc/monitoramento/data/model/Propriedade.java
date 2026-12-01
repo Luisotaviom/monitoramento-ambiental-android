@@ -1,5 +1,7 @@
 package br.unisc.monitoramento.data.model;
 
+import java.util.List;
+
 /** Propriedade rural vinculada a um projeto (AM-02). */
 public class Propriedade {
 
@@ -7,6 +9,9 @@ public class Propriedade {
     private final String projetoId;
     private final String nome;
     private final String municipio;
+    private boolean sigiloso;
+    /** Vértices [latitude, longitude] processados pela plataforma. */
+    private List<double[]> poligono;
 
     public Propriedade(String id, String projetoId, String nome, String municipio) {
         this.id = id;
@@ -25,6 +30,14 @@ public class Propriedade {
 
     public String getNome() {
         return nome;
+    }
+
+    public boolean isSigiloso() {
+        return sigiloso;
+    }
+
+    public List<double[]> getPoligono() {
+        return poligono;
     }
 
     public String getMunicipio() {

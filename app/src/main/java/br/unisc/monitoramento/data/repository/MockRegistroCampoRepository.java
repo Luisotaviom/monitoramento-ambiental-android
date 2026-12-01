@@ -29,6 +29,13 @@ public class MockRegistroCampoRepository implements RegistroCampoRepository {
     }
 
     @Override
+    public void atualizar(RegistroCampo registro, Callback<RegistroCampo> callback) {
+        registros.removeIf(r -> r.getUuidLocal().equals(registro.getUuidLocal()));
+        registros.add(registro);
+        callback.onSucesso(registro);
+    }
+
+    @Override
     public void listarTodos(Callback<List<RegistroCampo>> callback) {
         callback.onSucesso(new ArrayList<>(registros));
     }

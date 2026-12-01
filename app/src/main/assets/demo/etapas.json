@@ -1,0 +1,7 @@
+[
+ {"id":"etapa-001","projeto_id":"psa-001","nome":"Diagnóstico","inicio_previsto":"2026-01-10","fim_previsto":"2026-03-30","situacao":"CONCLUIDA"},
+ {"id":"etapa-002","projeto_id":"psa-001","nome":"Monitoramento","inicio_previsto":"2026-04-01","fim_previsto":"2026-12-15","situacao":"EM_ANDAMENTO"},
+ {"id":"etapa-003","projeto_id":"muda-001","nome":"Plantio de mudas","inicio_previsto":"2026-05-02","fim_previsto":"2026-08-30","situacao":"CONCLUIDA"},
+ {"id":"etapa-004","projeto_id":"muda-001","nome":"Manutenção","inicio_previsto":"2026-09-01","fim_previsto":"2027-03-31","situacao":"EM_ANDAMENTO"},
+ {"id":"etapa-005","projeto_id":"psa-002","nome":"Cadastro","inicio_previsto":"2026-10-01","fim_previsto":"2026-12-20","situacao":"PLANEJADA"}
+]

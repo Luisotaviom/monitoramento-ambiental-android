@@ -21,6 +21,8 @@ public class Projeto {
     private final String id;
     private final String nome;
     private final Tipo tipo;
+    /** Empresa contratante dona do projeto. */
+    private String empresaId;
 
     public Projeto(String id, String nome, Tipo tipo) {
         this.id = id;
@@ -34,6 +36,10 @@ public class Projeto {
 
     public String getNome() {
         return nome;
+    }
+
+    public String getEmpresaId() {
+        return empresaId;
     }
 
     public Tipo getTipo() {

@@ -31,10 +31,11 @@ public class FormularioJsonTest {
 
     @Test
     public void formularioDeExemploDoAppEhLegivel() throws Exception {
-        // Mesmo conteúdo do asset app/src/main/assets/formularios/coleta-agua.json
-        String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("src/main/assets/formularios/coleta-agua.json")),
+        String arquivo = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("src/main/assets/demo/formularios.json")),
                 java.nio.charset.StandardCharsets.UTF_8);
+        String json = com.google.gson.JsonParser.parseString(arquivo).getAsJsonArray()
+                .get(0).getAsJsonObject().get("campos").toString();
         List<CampoFormulario> campos = FormularioJson.ler(json);
         assertEquals(6, campos.size());
         assertEquals("data_coleta", campos.get(0).getId());

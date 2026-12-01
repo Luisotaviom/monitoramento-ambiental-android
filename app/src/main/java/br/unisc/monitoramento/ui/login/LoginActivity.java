@@ -11,7 +11,8 @@ import br.unisc.monitoramento.data.Callback;
 import br.unisc.monitoramento.data.model.Perfil;
 import br.unisc.monitoramento.data.model.Usuario;
 import br.unisc.monitoramento.data.repository.AuthRepository;
-import br.unisc.monitoramento.data.repository.MockAuthRepository;
+import br.unisc.monitoramento.data.repository.Repositorios;
+import br.unisc.monitoramento.sync.SincronizacaoWorker;
 import br.unisc.monitoramento.databinding.ActivityLoginBinding;
 import br.unisc.monitoramento.ui.home.HomeActivity;
 import br.unisc.monitoramento.util.Validacao;
@@ -24,10 +25,20 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Sessão salva: entra direto, inclusive sem internet.
+        if (Repositorios.sessao().usuario() != null) {
+            abrirHome();
+            return;
+        }
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        authRepository = new MockAuthRepository();
+        authRepository = Repositorios.auth();
+        if (!Repositorios.modoDemo()) {
+            // No servidor o perfil vem do cadastro do usuário.
+            binding.rotuloPerfil.setVisibility(View.GONE);
+            binding.spinnerPerfil.setVisibility(View.GONE);
+        }
 
         ArrayAdapter<Perfil> adapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_item, Perfil.values());
@@ -59,7 +70,8 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onSucesso(Usuario usuario) {
                 binding.progresso.setVisibility(View.GONE);
-                abrirHome(usuario);
+                SincronizacaoWorker.agendar(getApplicationContext());
+                abrirHome();
             }
 
             @Override
@@ -72,11 +84,8 @@ public class LoginActivity extends AppCompatActivity {
         });
     }
 
-    private void abrirHome(Usuario usuario) {
-        Intent intent = new Intent(this, HomeActivity.class);
-        intent.putExtra(HomeActivity.EXTRA_LOGIN, usuario.getLogin());
-        intent.putExtra(HomeActivity.EXTRA_PERFIL, usuario.getPerfil().name());
-        startActivity(intent);
+    private void abrirHome() {
+        startActivity(new Intent(this, HomeActivity.class));
         finish();
     }
 }

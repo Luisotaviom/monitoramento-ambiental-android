@@ -26,14 +26,16 @@ Pacotes: `data/model` (modelos) e `data/repository` (interfaces e mocks).
 
 | Interface | Métodos | Quem implementa |
 |---|---|---|
-| `ProjetoRepository` | `listarProjetos`, `listarPropriedades(projetoId)`, `listarAreas(propriedadeId)`, `listarEtapas(projetoId)` | Mock hoje (`MockProjetoRepository`); API depois |
-| `PontoColetaRepository` | `listarPontos(areaId)` | Mock (a criar) |
-| `RegistroCampoRepository` | `salvar`, `listarTodos`, `listarPorStatus` | Mock em memória hoje; Room e sincronização na Parte 1 |
+| `ProjetoRepository` | `listarProjetos`, `listarPropriedades(projetoId)`, `listarAreas(propriedadeId)`, `listarEtapas(projetoId)` | `CatalogoRepository` (Supabase ou demonstração) |
+| `PontoColetaRepository` | `listarPontos(areaId)` | `CatalogoRepository` |
+| `RegistroCampoRepository` | `salvar`, `atualizar`, `listarTodos`, `listarPorStatus` | `RoomRegistroRepository` (mock em memória só nos testes) |
 
-Todos os métodos recebem um `Callback<T>` (`onSucesso` e `onErro`). Os mocks de projetos usam `Handler` (latência simulada), então não rodam em testes JVM. Os mocks novos de `RegistroCampo` respondem de forma síncrona, para os testes rodarem sem Android.
+Todos os métodos recebem um `Callback<T>` (`onSucesso` e `onErro`), chamado na thread principal.
+
+Campos acrescentados: `Projeto.empresaId`; `Propriedade.sigiloso` e `poligono`; `Area.croqui`; `Etapa.situacao`; `Usuario.id` e `empresaId`; `RegistroCampo.projetoId`, `autorId`, `autorNome`, `versaoBase` e `erro`. Modelos novos: `Documento`, `AnaliseAgua`, `LimiteConama`, `Relatorio` e `Alteracao`.
 
 ## Regras
 
 - Não criar modelos paralelos: se precisar de um campo novo, altere este arquivo e avise o grupo.
-- Não importar tipos de persistência (Room) ou de rede (Retrofit) nos modelos. Eles ficam em `data/model`, em Java puro.
+- Não importar tipos de persistência (Room) ou de rede (OkHttp) nos modelos. Eles ficam em `data/model`, em Java puro.
 - Campos que vêm da API seguem o formato dela. Enquanto a API não estiver disponível, os mocks seguem este contrato.

@@ -1,0 +1,6 @@
+[
+ {"id":"rel-001","projeto_id":"psa-001","titulo":"Relatório de monitoramento (PDF)","arquivo":"monitoramento-psa-001.pdf","mime":"application/pdf","sigiloso":false},
+ {"id":"rel-002","projeto_id":"psa-001","titulo":"Parâmetros de água (Excel)","arquivo":"parametros-psa-001.xlsx","mime":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","sigiloso":false},
+ {"id":"rel-003","projeto_id":"muda-001","titulo":"Acompanhamento do plantio (PDF)","arquivo":"plantio-muda-001.pdf","mime":"application/pdf","sigiloso":false},
+ {"id":"rel-004","projeto_id":"psa-002","titulo":"Diagnóstico reservado (PDF)","arquivo":"diagnostico-psa-002.pdf","mime":"application/pdf","sigiloso":true}
+]

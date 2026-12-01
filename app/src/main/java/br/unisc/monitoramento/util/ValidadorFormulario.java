@@ -1,5 +1,8 @@
 package br.unisc.monitoramento.util;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,12 +69,18 @@ public final class ValidadorFormulario {
     }
 
     /** Aceita AAAA-MM-DD com mês de 1 a 12 e dia de 1 a 31 (não checa dias por mês). */
-    static boolean dataValida(String texto) {
+    public static boolean dataValida(String texto) {
         if (!texto.matches("\\d{4}-\\d{2}-\\d{2}")) {
             return false;
         }
-        int mes = Integer.parseInt(texto.substring(5, 7));
-        int dia = Integer.parseInt(texto.substring(8, 10));
-        return mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31;
+        // Modo estrito: recusa datas que não existem, como 2026-02-30.
+        SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        formato.setLenient(false);
+        try {
+            formato.parse(texto);
+            return true;
+        } catch (ParseException e) {
+            return false;
+        }
     }
 }

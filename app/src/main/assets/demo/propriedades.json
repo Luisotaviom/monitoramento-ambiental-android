@@ -1,0 +1,5 @@
+[
+ {"id":"prop-001","projeto_id":"psa-001","nome":"Sítio Santa Clara","municipio":"Santa Cruz do Sul","sigiloso":false,"poligono":[[-29.6490,-52.4490],[-29.6490,-52.4360],[-29.6625,-52.4360],[-29.6625,-52.4490]]},
+ {"id":"prop-002","projeto_id":"muda-001","nome":"Fazenda Boa Vista","municipio":"Arroio do Meio","sigiloso":false,"poligono":[[-29.4080,-51.9750],[-29.4080,-51.9690],[-29.4125,-51.9690],[-29.4125,-51.9750]]},
+ {"id":"prop-003","projeto_id":"psa-002","nome":"Granja São Pedro","municipio":"Venâncio Aires","sigiloso":true,"poligono":[[-29.6000,-52.2000],[-29.6000,-52.1930],[-29.6060,-52.1930],[-29.6060,-52.2000]]}
+]

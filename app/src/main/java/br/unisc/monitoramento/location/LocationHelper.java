@@ -13,15 +13,18 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.CancellationTokenSource;
 
+/** Leitura da posição atual pelo FusedLocationProviderClient (AM-05). */
 public class LocationHelper {
 
-    public static final String[] PERMISSOES_LOCALIZACAO = new String[]{
+    public static final String[] PERMISSOES_LOCALIZACAO = {
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION
     };
 
-    public interface CoordenadaCallback {
+    public interface Resposta {
         void onCoordenada(double latitude, double longitude);
+
+        void onFalha(String motivo);
     }
 
     private final Context context;
@@ -33,29 +36,30 @@ public class LocationHelper {
     }
 
     public boolean temPermissaoLocalizacao() {
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED
-                || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
+        for (String permissao : PERMISSOES_LOCALIZACAO) {
+            if (ContextCompat.checkSelfPermission(context, permissao)
+                    == PackageManager.PERMISSION_GRANTED) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SuppressLint("MissingPermission")
-    public void capturarLocalizacaoAtual(CoordenadaCallback callback) {
+    public void capturarLocalizacaoAtual(Resposta resposta) {
         if (!temPermissaoLocalizacao()) {
+            resposta.onFalha("Permissão de localização negada.");
             return;
         }
-        CancellationTokenSource cts = new CancellationTokenSource();
-        fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.getToken())
-                .addOnSuccessListener(location -> {
-                    if (location != null) {
-                        callback.onCoordenada(location.getLatitude(), location.getLongitude());
+        fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY,
+                        new CancellationTokenSource().getToken())
+                .addOnSuccessListener((Location local) -> {
+                    if (local != null) {
+                        resposta.onCoordenada(local.getLatitude(), local.getLongitude());
                     } else {
-                        fusedClient.getLastLocation().addOnSuccessListener((Location last) -> {
-                            if (last != null) {
-                                callback.onCoordenada(last.getLatitude(), last.getLongitude());
-                            }
-                        });
+                        resposta.onFalha("GPS sem sinal. Verifique se a localização está ligada.");
                     }
-                });
+                })
+                .addOnFailureListener(e -> resposta.onFalha("Falha no GPS: " + e.getMessage()));
     }
 }
